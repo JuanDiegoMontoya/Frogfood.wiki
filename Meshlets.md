@@ -32,7 +32,9 @@ Culling is performed in two stages:
 
 ### 1. Meshlet Culling
 
-[CullMeshlets.comp.glsl](https://github.com/JuanDiegoMontoya/Frogfood/blob/main/data/shaders/visbuffer/CullMeshlets.comp.glsl). In this stage, each thread of a compute dispatch operates on a single meshlet in the contiguous meshlets buffer. The following tests are performed to determine if the meshlet is visible:
+[CullMeshlets.comp.glsl](https://github.com/JuanDiegoMontoya/Frogfood/blob/main/data/shaders/visbuffer/CullMeshlets.comp.glsl)
+
+In this stage, each thread of a compute dispatch operates on a single meshlet in the contiguous meshlets buffer. The following tests are performed to determine if the meshlet is visible:
 
 1. Determine if the meshlet's AABB is potentially colliding with the frustum.
 2. Calculate the screen-space bounds of the meshlet and its depth, then
@@ -43,4 +45,23 @@ If the meshlet is not culled by any of the above steps, its index gets appended 
 
 ### 2. Triangle Culling
 
-TODO
+[CullTriangles.comp.glsl](https://github.com/JuanDiegoMontoya/Frogfood/blob/main/data/shaders/visbuffer/CullTriangles.comp.glsl)
+
+For each meshlet that passed culling, a workgroup is spawned wherein each thread culls a single primitive. Each triangle is subjected to the following tests:
+
+1. Back-facing primitives are culled by inspecting the sign of the determinant of the 3x3 matrix formed by the triangle's clip-space coordinate
+2. Frustum culling is performed by checking if the NDC-space bounding box of the triangle collides with the [-1, 1] box
+3. Primitives that don't cover any sample points
+4. If the view type is "virtual", then the triangle bounds will be tested against an HPB as described in the meshlet culling section
+
+At the end of each workgroup, the indices of unculled triangles gets written to a buffer and their count is stored in an indirect draw command.
+
+The following resources were referenced for triangle culling:
+
+- [Optimizing the Graphics Pipeline with Compute](https://www.slideshare.net/gwihlidal/optimizing-the-graphics-pipeline-with-compute-gdc-2016)
+- [Triangle Scan Conversion using 2D Homogeneous Coordinates](https://redirect.cs.umbc.edu/~olano/papers/2dh-tri/)
+- https://github.com/GPUOpen-Effects/GeometryFX/blob/master/amd_geometryfx/src/Shaders/AMD_GeometryFX_Filtering.hlsl
+
+## Vertex Shader
+
+As we only generate a stream of indices from the triangle culling pass, you may be wondering how we can identify individual meshlets here. The trick involves exploiting our knowledge of the meshlets- because they can only contain up to 64 vertices, we need no more than log2(64)=6 bits to identify a vertex within a meshlet. The other 26 bits of the index are used to identify the meshlet itself.
