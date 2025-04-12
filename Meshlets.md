@@ -1,0 +1,46 @@
+Frogfood renders all meshes using meshlets. A mesh is typically composed of several meshlets, each with a small number of vertices and primitives (Frogfood uses 64 for both). While they were originally conceived of for use in mesh shaders, Frogfood uses them for increased culling granularity.
+
+# Scene Loading
+
+The code for scene loading can be found in [SceneLoader.cpp](https://github.com/JuanDiegoMontoya/Frogfood/blob/main/src/SceneLoader.cpp).
+
+Frogfood only supports loading [glTF](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html) scene files using [fastgltf](https://github.com/spnda/fastgltf). glTF loading has been parallelized where it's most beneficial- image decoding, vertex accessor loading and format conversion, and meshlet construction. To find these instances of parallelization, search for `std::execution::par` in SceneLoader.cpp.
+
+glTF files with the following extensions are supported and will be rendered correctly by Frogfood:
+
+- [KHR_texture_basisu](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_texture_basisu/README.md)
+- [KHR_mesh_quantization](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_mesh_quantization/README.md)
+- [EXT_meshopt_compression](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Vendor/EXT_meshopt_compression/README.md)
+- [KHR_lights_punctual](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_lights_punctual/README.md)
+- [KHR_materials_emissive_strength](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_materials_emissive_strength/README.md)
+
+# Meshlet Generation
+
+Meshlets are generated using [meshoptimizer](https://github.com/zeux/meshoptimizer), which provides an API for building meshlets from a standard indexed mesh. The API is well explained in [meshoptimizer's readme](https://github.com/zeux/meshoptimizer?tab=readme-ov-file#mesh-shading).
+
+TODO: Insert diagram or image illustrating the in-memory differences between meshlet meshes and standard meshes.
+
+The original indexed mesh is retained for [the debug forward renderer](https://github.com/JuanDiegoMontoya/Frogfood/blob/main/src/debug/ForwardRenderer.cpp) and [creating bottom-level acceleration structures](https://github.com/JuanDiegoMontoya/Frogfood/blob/main/src/FrogRenderer2.cpp#L1756-L1818) for ray tracing.
+
+# Rendering
+
+Because Frogfood originally used OpenGL for rendering (which, at the time, had no cross-platform mesh shaders), we decided to pursue and alternative approach that translates to compute and vertex shaders.
+
+## Culling
+
+Culling is performed in two stages:
+
+### 1. Meshlet Culling
+
+[CullMeshlets.comp.glsl](https://github.com/JuanDiegoMontoya/Frogfood/blob/main/data/shaders/visbuffer/CullMeshlets.comp.glsl). In this stage, each thread of a compute dispatch operates on a single meshlet in the contiguous meshlets buffer. The following tests are performed to determine if the meshlet is visible:
+
+1. Determine if the meshlet's AABB is potentially colliding with the frustum.
+2. Calculate the screen-space bounds of the meshlet and its depth, then
+    1. If the current view type is "main", then test the bounds against the Hi-Z buffer computed by repeated downsampling of last frame's depth buffer with reduction sampler.
+    2. If the current view type is "virtual", then test the bounds against the Hi-P buffer for the current virtual shadow map being rendered. The Hi-P buffer contains a hierarchical representation of which pages are active.
+
+If the meshlet is not culled by any of the above steps, its index gets appended to an array to be consumed in the next stage.
+
+### 2. Triangle Culling
+
+TODO
