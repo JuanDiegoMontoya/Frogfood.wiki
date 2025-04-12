@@ -37,6 +37,8 @@ bool TryPushDebugRect(uint bufferIndex, DebugRect rect);
 bool TryPushDebugLine(Buffer lineBuffer, DebugLine line);
 ```
 
+This interface can be found [here](https://github.com/JuanDiegoMontoya/Frogfood/blob/main/data/shaders/debug/DebugCommon.h.glsl).
+
 This feature works by allocating a buffer for each shape containing an indirect draw struct and enough space for thousands of said shape instances. Any time one of the functions is called to push a debug shape, the instance count for that draw is incremented and the arguments are placed into a buffer. The CPU unconditionally issues an indirect draw command using this buffer to source the draw command and the arguments for each instance.
 
 Drawing meshlet AABBs:
@@ -56,3 +58,21 @@ Every single ray for all pixels can be captured at once, resulting in a comical 
 <img src="https://github.com/user-attachments/assets/26abb920-7a4a-45bc-bf56-cdb411f43f4d" width=50% height=50%>
 
 Despite that, it can be enlightening to discover the odd places that rays can get themselves lodged in.
+
+# [Texture Viewer](https://github.com/JuanDiegoMontoya/Frogfood/blob/main/src/Gui.cpp#L1065-L1159)
+
+This is basically a poor man's version of the texture viewer from RenderDoc. Only select textures support being visualized in this because I did not write a global texture manager.
+
+![image](https://github.com/user-attachments/assets/36a08820-24a6-47d8-b45b-e8eedd99fc17)
+
+# [Geometry Inspector](https://github.com/JuanDiegoMontoya/Frogfood/blob/main/src/Gui.cpp#L1851-L2096)
+
+The complexity of the meshlet rendering pipeline meant that even a tool like RenderDoc could not always shows us the info we needed in its most useful form. This simple widget is used to download and then display all of the scene's geometry in a way that doesn't require manually chasing pointers.
+
+![image](https://github.com/user-attachments/assets/af1b1862-352f-4892-a083-d6b1cb926a4e)
+
+# [Magnifier](https://github.com/JuanDiegoMontoya/Frogfood/blob/main/src/Gui.cpp#L595-L671)
+
+Absolutely essential when pixel peeping is to be done, such as when implementing anti-aliasing. This widget works by simply drawing the scene image in an ImGui window with adjusted UVs. Don't forget to bring a nearest-neighbor sampler.
+
+![image](https://github.com/user-attachments/assets/aae286b0-31a9-42c7-ac58-c0e689682a1b)
