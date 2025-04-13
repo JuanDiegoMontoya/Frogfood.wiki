@@ -41,6 +41,8 @@ Below is a debug view of the page table for a single cascade while turning the c
 
 ![image](https://github.com/user-attachments/assets/45e3db9f-d523-4881-8d1c-2b6306c3f480)
 
+Note that this pass only accounts for geometry that writes to the G-buffer. Transparent geometry and volumetric effects require other methods to receive shadows. One such method could be to always treat every page of a high cascade that overlaps the frustum as being visible. This seems to be similar to what is done in UE5.
+
 # Free Non-Visible Pages
 
 This pass simply iterates over all pages and sets their backed bit to zero if they weren't visible.
@@ -53,4 +55,31 @@ We had many ideas for optimizing this pass, but discovering that the most naive 
 
 # Generate Bitmap HZB
 
-We also call this the HPB or Hi-P buffer. It's a simple hierarchical acceleration structure that indicates which regions contain a page that must be rendered to (is visible, backed, and dirty). The reduction is done exactly as one would do with a Hi-Z buffer, except with boolean values instead of depth.
+We also call this the HPB or Hi-P buffer. It's a simple hierarchical acceleration structure that indicates which regions contain a page that must be rendered to (is visible, backed, and dirty). The reduction is done exactly as one would do with a Hi-Z buffer, except with boolean values instead of depth. The HPB is used to efficiently cull geometry that could not contribute to any active page.
+
+![image](https://github.com/user-attachments/assets/0de68750-0257-4a1c-8602-2215006264a6)
+
+# Enqueue and Clear Dirty Pages
+
+This consists of two dispatches. The first creates a list of dirty pages to be freed and sets up the indirect dispatch parameters for the second. The second dispatch clears all of those pages to prepare them for drawing.
+
+# Render Clipmaps (Cascades)
+
+This is where the shadow cascades are actually rendered. For each cascade, the scene is culled much as it normally is, with the addition of HPB culling.
+
+## Drawing
+
+The vertex shader used here is almost identical to the one used for standard drawing. The main difference is in [the fragment shader](https://github.com/JuanDiegoMontoya/Frogfood/blob/main/data/shaders/shadows/vsm/VsmShadow.frag.glsl).
+
+Since we're rendering to a virtual texture, we cannot bind it as a normal render target. Instead, we bind the texture as a storage (RW) image. The fragment shader simply translates samples from virtual space to physical space by looking up the page info in the page table. Then, the depth function is implemented with `imageAtomicMin`.
+
+![image](https://github.com/user-attachments/assets/099bcc64-2bdf-41f0-97ac-ac188ba9b15b)
+
+# Sampling
+
+When sampling the VSM, we reuse the cascade selection heuristic from [Mark Visible Pages](#mark-visible-pages). Then, the address can be translated to a physical page and our sample can be acquired. This process is repeated for each sample we wish to take. Since it can be expensive to do this for every sample, we can do it once and search nearby cascades to see if they have an active page with our sample.
+
+We can also display various debug information about our pages.
+
+![image](https://github.com/user-attachments/assets/5f91ea97-ab67-4b65-bb3a-daaef20303c7)
+
