@@ -1,16 +1,20 @@
-Virtual shadow maps are a concept that have been mainstreamed by the release of [Unreal Engine 5](https://dev.epicgames.com/documentation/en-us/unreal-engine/virtual-shadow-maps-in-unreal-engine). Essentially, they are regular shadow maps that use virtual memory management. With this, we can make shadow maps as large as we want as long as the paged-in areas sum to less than the amount of physical memory we have.
+Virtual shadow maps (VSMs) are a concept that have been mainstreamed by the release of [Unreal Engine 5](https://dev.epicgames.com/documentation/en-us/unreal-engine/virtual-shadow-maps-in-unreal-engine). Essentially, they are regular shadow maps that use virtual memory management. With this, we can make shadow maps as large as we want as long as the paged-in areas sum to less than the amount of physical memory we have.
 
-We have written a complete article detailing an implementation of virtual shadow maps in [GPU Zen 3, Chapter 12: Virtual Shadow Maps](https://gpuzen.blogspot.com/2024/11/gpu-zen-3-cover-and-toc.html). The implementation described in that article has some minor differences from the one in Frogfood, but the core ideas remain the same.
+With 10 cascades of 4096x4096 virtual textures, we can render near-pixel-perfect filtered shadows in this 25 km^2 scene that contains both small and large scale detail. The memory footprint of VSMs in this scene is just the size of the backing texture (4096x4096 R32) and a small amount of metadata.
 
-Another write-up can be found [here](https://ktstephano.github.io/rendering/stratusgfx/svsm).
+![distant_close_result](https://github.com/user-attachments/assets/720b0704-18bc-426a-948d-66ab460fcd79)
 
-The GPU code for virtual shadow maps can be found in [data/shaders/shadows/vsm/](https://github.com/JuanDiegoMontoya/Frogfood/tree/main/data/shaders/shadows/vsm) and the CPU code can be found in [VirtualShadowMaps.cpp](https://github.com/JuanDiegoMontoya/Frogfood/blob/main/src/techniques/VirtualShadowMaps.cpp).
+This image is from [GPU Zen 3, Chapter 12: Virtual Shadow Maps](https://gpuzen.blogspot.com/2024/11/gpu-zen-3-cover-and-toc.html), in which we have written a complete article detailing an implementation of virtual shadow maps. The implementation described in that article has some minor differences from the one in Frogfood, but the core ideas remain the same.
+
+Another write-up about VSMs can be found [here](https://ktstephano.github.io/rendering/stratusgfx/svsm).
 
 # Overview
 
 Frogfood's implementation of VSM consists of a series of bookkeeping dispatches followed by a series of cull-and-draws (one for each cascade).
 
 ![image](https://github.com/user-attachments/assets/be3128db-aebe-4721-897d-91e0a69c439e)
+
+The GPU code for virtual shadow maps can be found in [data/shaders/shadows/vsm/](https://github.com/JuanDiegoMontoya/Frogfood/tree/main/data/shaders/shadows/vsm) and the CPU code can be found in [VirtualShadowMaps.cpp](https://github.com/JuanDiegoMontoya/Frogfood/blob/main/src/techniques/VirtualShadowMaps.cpp).
 
 # Background
 
@@ -27,7 +31,7 @@ We use a 2D array texture of R32_UINT to represent the status of each page in th
 
 # Reset Page Visibility
 
-This pass simply sets all pages to not visible.
+This pass clears the visibility bit of all pages.
 
 # Mark Visible Pages
 
@@ -81,5 +85,7 @@ When sampling the VSM, we reuse the cascade selection heuristic from [Mark Visib
 
 We can also display various debug information about our pages.
 
-![image](https://github.com/user-attachments/assets/5f91ea97-ab67-4b65-bb3a-daaef20303c7)
+![image](https://github.com/user-attachments/assets/491f4160-a01a-44b9-a769-2b4783dedf2e)
+
+![image](https://github.com/user-attachments/assets/2933e81f-2068-45a6-88c1-d3dd2bb7ee55)
 
