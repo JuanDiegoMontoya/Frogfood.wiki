@@ -1,12 +1,12 @@
 Virtual shadow maps (VSMs) are a concept that have been mainstreamed by the release of [Unreal Engine 5](https://dev.epicgames.com/documentation/en-us/unreal-engine/virtual-shadow-maps-in-unreal-engine). Essentially, they are regular shadow maps that use virtual memory management. With this, we can make shadow maps as large as we want as long as the paged-in areas sum to less than the amount of physical memory we have.
 
-With 10 cascades of 4096x4096 virtual textures, we can render near-pixel-perfect filtered shadows in this 25 km^2 scene that contains both small and large scale detail. The memory footprint of VSMs in this scene is just the size of the backing texture (4096x4096 R32) and a small amount of metadata.
-
 ![distant_close_result](https://github.com/user-attachments/assets/720b0704-18bc-426a-948d-66ab460fcd79)
 
-This image is from [GPU Zen 3, Chapter 12: Virtual Shadow Maps](https://gpuzen.blogspot.com/2024/11/gpu-zen-3-cover-and-toc.html), in which we have written a complete article detailing an implementation of virtual shadow maps. The implementation described in that article has some minor differences from the one in Frogfood, but the core ideas remain the same.
+In this 25 km^2 scene containing both small and large scale detail, we can render near-pixel-perfect filtered shadows with 10 cascades of 4096x4096 virtual textures. The memory footprint of VSMs in this scene is just the size of the backing texture (4096x4096 R32) and a small amount of metadata.
 
-Another write-up about VSMs can be found [here](https://ktstephano.github.io/rendering/stratusgfx/svsm).
+The image is from [GPU Zen 3, Chapter 12: Virtual Shadow Maps](https://gpuzen.blogspot.com/2024/11/gpu-zen-3-cover-and-toc.html), in which we have written a complete article detailing an implementation of virtual shadow maps. The implementation described in that article is based on the one in [Timberdoodle](https://github.com/Sunset-Flock/Timberdoodle), which has some minor differences from the one in Frogfood, but the core ideas remain the same.
+
+Another write-up about VSMs can be found on [J Stephano's blog](https://ktstephano.github.io/rendering/stratusgfx/svsm).
 
 # Overview
 
