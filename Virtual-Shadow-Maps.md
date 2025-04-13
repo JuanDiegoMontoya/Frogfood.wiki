@@ -77,7 +77,7 @@ Since we're rendering to a virtual texture, we cannot bind it as a normal render
 
 # Sampling
 
-When sampling the VSM, we reuse the cascade selection heuristic from [Mark Visible Pages](#mark-visible-pages). Then, the address can be translated to a physical page and our sample can be acquired. This process is repeated for each sample we wish to take. Since it can be expensive to do this for every sample, we can do it once and search nearby cascades to see if they have an active page with our sample.
+When sampling the VSM, we reuse the cascade selection heuristic from [Mark Visible Pages](#mark-visible-pages). Then, the address can be translated to a physical page and our sample can be acquired. This process is repeated for each sample we wish to take. Since it can be expensive to do this for each one, we can do it once and search nearby cascades to see if they have an active page with our sample.
 
 We can also display various debug information about our pages.
 
