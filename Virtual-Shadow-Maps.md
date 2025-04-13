@@ -20,9 +20,9 @@ We use a 2D array texture of R32_UINT to represent the status of each page in th
 // Each layer indicates whether the page is visible and whether it's dirty in addition to mapping to a physical page
 // Bit 0: is this page visible?
 // Bit 1: is this page dirty (object within it moved or the light source itself moved)?
-// Bit 2: is this page allocated? This could be implemented as a special page address
+// Bit 2: is this page backed (allocated)?
 // Bits 3-15: reserved
-// Bits 16-31: page address from 0 to 2^16-1
+// Bits 16-31: physical page address from 0 to 2^16-1
 ```
 
 # Reset Page Visibility
@@ -41,4 +41,16 @@ Below is a debug view of the page table for a single cascade while turning the c
 
 ![image](https://github.com/user-attachments/assets/45e3db9f-d523-4881-8d1c-2b6306c3f480)
 
+# Free Non-Visible Pages
 
+This pass simply iterates over all pages and sets their backed bit to zero if they weren't visible.
+
+# Allocate Pages
+
+Despite what the name may suggest, this pass is actually a very simple single-thread dispatch. The thread iterates over all page allocation requests and for each, scans a buffer of bits indicating whether the corresponding physical page is free.
+
+We had many ideas for optimizing this pass, but discovering that the most naive possible implementation doesn't even register in a profiler, those plans were scrapped.
+
+# Generate Bitmap HZB
+
+We also call this the HPB or Hi-P buffer. It's a simple hierarchical acceleration structure that indicates which regions contain a page that must be rendered to (is visible, backed, and dirty). The reduction is done exactly as one would do with a Hi-Z buffer, except with boolean values instead of depth.
