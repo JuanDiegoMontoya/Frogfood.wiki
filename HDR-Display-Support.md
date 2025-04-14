@@ -1,17 +1,18 @@
 ## WIP. PROBABLY CONTAINS MISINFO. PROCEED AT YOUR OWN RISK.
 
+Frogfood supports wide color gamuts and rendering to HDR displays. An HDR display is a display that supports a color standard with a wider gamut and higher peak luminance than sRGB. This enables us to literally render scenes with a higher dynamic range and more color.
+
 Below are two images of the same scene rendered in Frogfood. The first is HDR and can only be properly viewed if your browser is configured, while the second is SDR.
 
 - Firefox: does not support HDR. Use another browser.
 - Chrome: go to `chrome://flags` then set "Force color profile" to HDR10 or scRGB linear.
+- Edge: go to `edge://flags` then set "Force color profiler" to HDR10 or scRGB linear.
 
-If your monitor is correctly configured, the first image should be brighter than the second. Otherwise, it may look darker.
+If your monitor is correctly configured, the first image should be brighter than the second. Otherwise, it may look darker. [This site](https://www.testufo.com/hdr) is useful for checking.
 
 <img src="https://github.com/user-attachments/assets/68865fe2-deeb-42cd-9247-97c5c62676a4" width=50%>
 
 <img src="https://github.com/JuanDiegoMontoya/Frogfood/blob/main/media/sponza_1.png" width=50%>
-
-Frogfood supports rendering to HDR displays. An HDR display is a display that supports a color standard with a wider gamut and higher peak luminance than sRGB.
 
 # Tutorial
 
