@@ -1,6 +1,15 @@
 ## WIP. PROBABLY CONTAINS MISINFO. PROCEED AT YOUR OWN RISK.
 
-![FrogRender 4_11_2025 7_42_32 PM](https://github.com/user-attachments/assets/68865fe2-deeb-42cd-9247-97c5c62676a4)
+Below are two images of the same scene rendered in Frogfood. The first is HDR and can only be properly viewed if your browser is configured, while the second is SDR.
+
+- Firefox: does not support HDR. Use another browser.
+- Chrome: go to `chrome://flags` then set "Force color profile" to HDR10 or scRGB linear.
+
+If your monitor is correctly configured, the first image should be brighter than the second. Otherwise, it may look darker.
+
+<img src="https://github.com/user-attachments/assets/68865fe2-deeb-42cd-9247-97c5c62676a4" width=50%>
+
+<img src="https://github.com/JuanDiegoMontoya/Frogfood/blob/main/media/sponza_1.png" width=50%>
 
 Frogfood supports rendering to HDR displays. An HDR display is a display that supports a color standard with a wider gamut and higher peak luminance than sRGB.
 
