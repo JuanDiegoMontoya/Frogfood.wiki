@@ -1,5 +1,9 @@
 ## WIP. PROBABLY CONTAINS MISINFO. PROCEED AT YOUR OWN RISK.
 
+![FrogRender 8_16_2024 6_22_31 PM](https://github.com/user-attachments/assets/ea7c8f7a-2fc7-4758-9420-37e6addb0d4d)
+
+
+
 Frogfood supports rendering to HDR displays. An HDR display is a display that supports a color standard with a wider gamut and higher peak luminance than sRGB.
 
 # Tutorial
@@ -107,4 +111,14 @@ Then we can do our fancy PBR calculations and the result will be in the color sp
 
 ### Tonemapping
 
-Tonemapping for HDR is a bit tricky as it's no longer about simply cramming the range [0, inf] into [0, 1]. We are now supposed to think of the physical luminance we want the display to emit while taking into consideration its capabilities: max full frame luminance, max 10% luminance, and more. That's right, you aren't even guaranteed a single value for "max brightness"! hgig.org has [a great presentation](https://www.hgig.org/doc/ForBetterHDRGaming.pdf) on the topic. 
+Tonemapping for HDR is a bit tricky as it's no longer about simply cramming the range [0, inf] into [0, 1]. We are now supposed to think of the physical luminance we want the display to emit while taking into consideration its capabilities: max full frame luminance, max 10% luminance, and more. That's right, you aren't even guaranteed a single value for max brightness! hgig.org has [a great presentation](https://www.hgig.org/doc/ForBetterHDRGaming.pdf) on the topic.
+
+Frogfood uses the [Gran Turismo tonemapper](https://www.desmos.com/calculator/mbkwnuihbd). Some of its developers gave [an amazing presentation](http://cdn2.gran-turismo.com/data/www/pdi_publications/PracticalHDRandWCGinGTS.pdf) detailing it and other information about HDR.
+
+# References
+
+- http://cdn2.gran-turismo.com/data/www/pdi_publications/PracticalHDRandWCGinGTS.pdf
+- https://www.hgig.org/doc/ForBetterHDRGaming.pdf
+- https://youtu.be/EN1Uk6vJqRw
+- https://youtu.be/7z_EIjNG0pQ
+- https://youtu.be/II_rnWU7Uq8
