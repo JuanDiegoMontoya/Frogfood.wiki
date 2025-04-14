@@ -1,8 +1,6 @@
 ## WIP. PROBABLY CONTAINS MISINFO. PROCEED AT YOUR OWN RISK.
 
-![FrogRender 8_16_2024 6_22_31 PM](https://github.com/user-attachments/assets/ea7c8f7a-2fc7-4758-9420-37e6addb0d4d)
-
-
+![FrogRender 4_11_2025 7_42_32 PM](https://github.com/user-attachments/assets/68865fe2-deeb-42cd-9247-97c5c62676a4)
 
 Frogfood supports rendering to HDR displays. An HDR display is a display that supports a color standard with a wider gamut and higher peak luminance than sRGB.
 
