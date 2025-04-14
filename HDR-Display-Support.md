@@ -123,6 +123,16 @@ Tonemapping for HDR is a bit tricky as it's no longer about simply cramming the 
 
 Frogfood uses the [Gran Turismo tonemapper](https://www.desmos.com/calculator/mbkwnuihbd). Some of its developers gave [an amazing presentation](http://cdn2.gran-turismo.com/data/www/pdi_publications/PracticalHDRandWCGinGTS.pdf) detailing it and other information about HDR.
 
+TODO
+
+## Calibration
+
+TODO
+
+## Mixing SDR and HDR content
+
+TODO
+
 # References
 
 - http://cdn2.gran-turismo.com/data/www/pdi_publications/PracticalHDRandWCGinGTS.pdf
