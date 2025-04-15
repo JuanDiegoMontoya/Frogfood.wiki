@@ -123,7 +123,7 @@ Then we can do our fancy PBR calculations and the result will be in the color sp
 
 Tonemapping for HDR is a bit tricky as it's no longer about simply cramming the range [0, inf] into [0, 1]. We are now supposed to think of the physical luminance we want the display to emit while taking into consideration its capabilities: max full frame luminance, max 10% luminance, and more. That's right, you aren't even guaranteed a single value for max brightness! hgig.org has [a great presentation](https://www.hgig.org/doc/ForBetterHDRGaming.pdf) on the topic.
 
-Frogfood uses the [Gran Turismo tonemapper](https://www.desmos.com/calculator/mbkwnuihbd). Some of its developers gave [an amazing presentation](http://cdn2.gran-turismo.com/data/www/pdi_publications/PracticalHDRandWCGinGTS.pdf) detailing it and other information about HDR.
+For HDR, Frogfood uses the [Gran Turismo tonemapper](https://www.desmos.com/calculator/mbkwnuihbd). This one was chosen due to its many configurable parameters, of which the peak luminance is notable. Some of its developers gave [an amazing presentation](http://cdn2.gran-turismo.com/data/www/pdi_publications/PracticalHDRandWCGinGTS.pdf) detailing it and other information about HDR.
 
 TODO
 
