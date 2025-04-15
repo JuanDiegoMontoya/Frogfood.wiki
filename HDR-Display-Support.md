@@ -124,13 +124,49 @@ Then we can do our fancy PBR calculations and the result will be in the color sp
 
 Tonemapping for HDR is a bit tricky as it's no longer about simply cramming the range [0, inf] into [0, 1]. We are now supposed to think of the physical luminance we want the display to emit while taking into consideration its capabilities: max full frame luminance, max 10% luminance, and more. That's right, you aren't even guaranteed a single value for max brightness! hgig.org has [a great presentation](https://www.hgig.org/doc/ForBetterHDRGaming.pdf) on the topic.
 
-For HDR, Frogfood uses the [Gran Turismo tonemapper](https://www.desmos.com/calculator/mbkwnuihbd). This one was chosen due to its many configurable parameters, of which the peak luminance is notable. Some of its developers gave [an amazing presentation](http://cdn2.gran-turismo.com/data/www/pdi_publications/PracticalHDRandWCGinGTS.pdf) detailing it and other information about HDR.
+For HDR, Frogfood uses the [Gran Turismo tonemapper](https://www.desmos.com/calculator/mbkwnuihbd). This one was chosen due to its configurable peak luminance and other parameters. Some of its developers gave [an amazing presentation](http://cdn2.gran-turismo.com/data/www/pdi_publications/PracticalHDRandWCGinGTS.pdf) detailing it and other information about HDR.
 
 TODO
 
 ## Calibration
 
-TODO
+Normally, the tonemapper would be configured with HDR metadata queried by DXGI or other OS-level APIs. Frogfood instead implements a "calibration checkerboard". The tool consists of two components: a brightness slider and a grid.
+
+![image](https://github.com/user-attachments/assets/822187ec-18b9-4ae4-82ad-4128fb7aea05)
+
+The user's objective is to increase the brightness until the dark squares and the bright squares are indistinguishable. In a world where HDR displays simply clipped if content went over the peak brightness, this tool would be almost perfect. However, many displays perform their own tonemapping to smoothly remap [0, 10000] nits to [0, displayMaxNits], rendering our effort sub-perfect.
+
+### Implementation
+
+The checkerboard is implemented as a simple compute shader that draws to a 2x2 texture, which is then magnified with a repeat sampler.
+
+```glsl
+void main()
+{
+  const ivec2 gid = ivec2(gl_GlobalInvocationID.xy);
+
+  if (any(greaterThanEqual(gid, imageSize(Fvog_image2D(outputImageIndex)))))
+  {
+    return;
+  }
+
+  // HDR: Emit 10000 nits for 50% checkerboard. The other 50% should be displayTargetNits.
+  // If they approximately match to a viewer, the max display brightness has been found.
+  // Note 1: while the peak brightness of most monitors is <<10000 nits, some smoothly approach that peak
+  // (tonemap) as the input reaches 10000, so any calibration will be somewhat wrong on those monitors.
+  // Note 2: the test image should take up a small percentage of the screen (2-10%) as the peak brightness
+  // generally cannot be sustained on the whole display. Therefore, scene content should aim to have peak 
+  // brightness cover only a small portion of the screen as well.
+
+  vec3 color = vec3(1); // 10k nits
+  if ((gid.x + gid.y) % 2 == 0)
+  {
+    color = color_PQ_OETF(vec3(displayTargetNits / 10000.0));
+  }
+
+  imageStore(Fvog_image2D(outputImageIndex), gid, vec4(color, 1.0));
+}
+```
 
 ## Mixing SDR and HDR content
 
