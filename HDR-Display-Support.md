@@ -124,9 +124,62 @@ Then we can do our fancy PBR calculations and the result will be in the color sp
 
 Tonemapping for HDR is a bit tricky as it's no longer about simply cramming the range [0, inf] into [0, 1]. We are now supposed to think of the physical luminance we want the display to emit while taking into consideration its capabilities: max full frame luminance, max 10% luminance, and more. That's right, you aren't even guaranteed a single value for max brightness! hgig.org has [a great presentation](https://www.hgig.org/doc/ForBetterHDRGaming.pdf) on the topic.
 
-For HDR, Frogfood uses the [Gran Turismo tonemapper](https://www.desmos.com/calculator/mbkwnuihbd). This one was chosen due to its configurable peak luminance and other parameters. Some of its developers gave [an amazing presentation](http://cdn2.gran-turismo.com/data/www/pdi_publications/PracticalHDRandWCGinGTS.pdf) detailing it and other information about HDR.
+For HDR, Frogfood uses the [Gran Turismo tonemapper](https://www.desmos.com/calculator/mbkwnuihbd). This one was chosen due to its configurable peak luminance, among other parameters. Some of its developers gave [an amazing presentation](http://cdn2.gran-turismo.com/data/www/pdi_publications/PracticalHDRandWCGinGTS.pdf) detailing it and other information about HDR.
 
-TODO
+Anyway, once you have an HDR-aware tonemapper, call it using the scene color and our display's peak brightness as the input.
+
+```glsl
+const vec3 tonemappedColor = GTMapper(hdrColor, uniforms.gt, uniforms.maxDisplayNits);
+```
+
+With our tonemapped color that is in [0, maxDisplayNits], all that's left is to convert it into the color space and encoding that our swapchain requires, then dither if desired.
+
+```glsl
+const vec3 outputColor = ConvertShadingToTonemapOutputColorSpace(tonemappedColor, uniforms.shadingInternalColorSpace, uniforms.tonemapOutputColorSpace);
+
+vec3 ditheredColor = outputColor;
+if (bool(uniforms.enableDithering))
+{
+  // Our dither should be aware of the bit depth of the backbuffer- do not assume 8 bits.
+  ditheredColor = apply_dither(outputColor, uv, uniforms.quantizeBits);
+}
+```
+
+`ConvertShadingToTonemapOutputColorSpace` is a doozy. It supports converting between any of the internal color spaces and any of the output (swapchain) color spaces supported by Frogfood. Since only two internal color spaces are supported, the function is relatively small.
+
+```glsl
+vec3 ConvertShadingToTonemapOutputColorSpace(vec3 color_in, uint in_color_space, uint out_color_space)
+{
+  switch (in_color_space)
+  {
+  case COLOR_SPACE_sRGB_LINEAR:
+    switch (out_color_space)
+    {
+    case COLOR_SPACE_sRGB_LINEAR:    return color_in;
+    case COLOR_SPACE_sRGB_NONLINEAR: return color_sRGB_OETF(color_in);
+    case COLOR_SPACE_scRGB_LINEAR:   return color_in * uniforms.maxDisplayNits / 80.0;
+    case COLOR_SPACE_BT2020_LINEAR:  return color_convert_sRGB_to_BT2020(color_in);
+    case COLOR_SPACE_HDR10_ST2084:   return color_PQ_OETF(color_convert_sRGB_to_BT2020(color_in) * uniforms.maxDisplayNits / 10000.0);
+    }
+    break;
+  case COLOR_SPACE_BT2020_LINEAR:
+    switch (out_color_space)
+    {
+    case COLOR_SPACE_sRGB_LINEAR:    return color_convert_BT2020_to_sRGB(color_in);
+    case COLOR_SPACE_sRGB_NONLINEAR: return color_sRGB_OETF(color_convert_BT2020_to_sRGB(color_in));
+    case COLOR_SPACE_scRGB_LINEAR:   return color_convert_BT2020_to_sRGB(color_in) * uniforms.maxDisplayNits / 80.0;
+    case COLOR_SPACE_BT2020_LINEAR:  return color_in;
+    case COLOR_SPACE_HDR10_ST2084:   return color_PQ_OETF(color_in * uniforms.maxDisplayNits / 10000.0);
+    }
+    break;
+  }
+
+  UNREACHABLE;
+  return color_in;
+}
+```
+
+[imgui.frag.glsl](https://github.com/JuanDiegoMontoya/Frogfood/blob/main/data/shaders/imgui/imgui.frag.glsl) contains a more complete function for performing arbitrary conversions. This allows us to correctly render images of any color space with ImGui, which is quite important as Frogfood draws the scene to an ImGui window.
 
 ## Calibration
 
@@ -134,9 +187,9 @@ Normally, the tonemapper would be configured with HDR metadata queried by DXGI o
 
 ![image](https://github.com/user-attachments/assets/822187ec-18b9-4ae4-82ad-4128fb7aea05)
 
-The user's objective is to increase the brightness until the dark squares and the bright squares are indistinguishable. In a world where HDR displays simply clipped if content went over the peak brightness, this tool would be almost perfect. However, many displays perform their own tonemapping to smoothly remap [0, 10000] nits to [0, displayMaxNits], rendering our effort sub-perfect.
+The user's objective is to increase the brightness until the dark squares and the bright squares are indistinguishable. In a world where HDR displays simply clipped if content went over the peak brightness, this tool would be almost perfect. However, many displays perform their own tonemapping to smoothly remap [0, 10000] nits to [0, maxDisplayNits], rendering our effort sub-perfect.
 
-### Implementation
+### [Implementation](https://github.com/JuanDiegoMontoya/Frogfood/blob/main/data/shaders/CalibrateHdr.comp.glsl)
 
 The checkerboard is implemented as a simple compute shader that draws to a 2x2 texture, which is then magnified with a repeat sampler.
 
