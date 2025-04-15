@@ -29,6 +29,8 @@ vkGetPhysicalDeviceSurfaceFormatsKHR(physicalDevice, surface_, &surfaceFormatCou
 
 [The Khronos Data Format Specification](https://registry.khronos.org/DataFormat/specs/1.3/dataformat.1.3.html#TRANSFER_CONVERSION) contains a reference for the various transfer functions mentioned.
 
+In addition to several SDR (sRGB) surface formats, my system supports `EXTENDED_SRGB_LINEAR` and `HDR10_ST2084`. You can check this in the Vulkan Caps Viewer.
+
 ## Rendering
 
 It's critical to have a crystal clear picture of the color spaces and encodings involved in our rendering pipeline before we try adding HDR output.
@@ -132,6 +134,49 @@ TODO
 ## Mixing SDR and HDR content
 
 TODO
+
+# Surface Format Reference
+
+This section is split into two parts: one for `VkFormat`s and one for `VkColorSpace`s since they can be thought of independently.
+
+## VkFormat
+
+- Any `_UNORM` format implies the input must be in [0, 1] and no automatic munging of your color values will be performed when rendering to the image.
+- Any `_SRGB` format implies the input must be in [0, 1] and the sRGB linear-to-nonlinear transfer function (AKA the OETF) will be applied when rendering to the image. These formats usually correspond to the `SRGB_NONLINEAR` color space, but in MoltenVK I've seen it paired with literally every color space. For non-sRGB color spaces, that means you'd have to encode the colors as dictated by the color space, then apply an additional sRGB EOTF on top in anticipation of the OETF that will be automatically applied.
+- Any `_SFLOAT` format implies the input must be in [-inf, inf] and no conversion will be performed on write.
+
+## VkColorSpace
+
+- `SRGB_NONLINEAR`: likely what you have been using before. The input is expected to be encoded in the BT.709 color space with the sRGB nonlinear transfer function. The conversion from linear to nonlinear is required if the image format isn't `_SRGB`, and looks like:
+```glsl
+vec3 color_sRGB_OETF(vec3 srgb_linear)
+{
+  bvec3 cutoff = lessThan(srgb_linear, vec3(0.0031308));
+  vec3 higher = vec3(1.055) * pow(srgb_linear, vec3(1.0 / 2.4)) - vec3(0.055);
+  vec3 lower = srgb_linear * vec3(12.92);
+
+  return mix(higher, lower, cutoff);
+}
+```
+- `HDR10_ST2084`: a standard that specifies a 10k nit peak luminance and uses the BT.2020 color space. The `_ST2084` refers to the transfer function, which is a PQ curve that looks like:
+```glsl
+// Input should be in [0, 10000] nits. Usage: color_PQ_OETF(x * max_nits / 10000.0);
+float color_PQ_OETF(float x)
+{
+  const float m1 = 0.1593017578125;
+  const float m2 = 78.84375;
+  const float c1 = 0.8359375;
+  const float c2 = 18.8515625;
+  const float c3 = 18.6875;
+  float ym = pow(x, m1);
+  return pow((c1 + c2 * ym) / (1.0 + c3 * ym), m2);
+}
+```
+- `EXTENDED_SRGB_LINEAR`: also known as scRGB, this color space is literally an extension of sRGB that supports negative color components to extend the gamut. Like sRGB, a value of 1 corresponds to 80 nits. Unlike sRGB, values above 1 correspond to a linear increase in brightness. Most SDR displays don't respect that part of the spec, so sRGB content displayed as scRGB may look dimmer than you're used to, due to the OS or display handling it correctly. Since this color space is linear, no linear-to-nonlinear transfer function is needed. However, you still need to account for the display's peak brightness:
+```glsl
+return color_in * uniforms.maxDisplayNits / 80.0;
+```
+- `BT2020_LINEAR`: this one behaves weirdly on my system, and I don't know why. Maybe it's a driver bug? Anyway, the spec says it's BT.2020 encoded using a linear transfer function. Since it's paired with a `_UNORM` format on my system, it seems to only be for wide color gamut output, but not "HDR" in the sense of increased dynamic range. Despite that, my system seems to treat it exactly the same as `SRGB_NONLINEAR` and attempting to output BT.2020 colors just leads to a darkened, oversaturated appearance.
 
 # References
 
