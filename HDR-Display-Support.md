@@ -5,7 +5,6 @@ Frogfood supports wide color gamuts and rendering to HDR displays. An HDR displa
 Below are two images of the same scene rendered in Frogfood. The first is HDR and can only be properly viewed if your OS and browser are configured, while the second is SDR.
 
 - Windows 10: go to Display Settings and enable HDR on your display.
-
 - Firefox: does not support HDR. Use another browser.
 - Chrome: go to `chrome://flags` then set "Force color profile" to HDR10 or scRGB linear.
 - Edge: go to `edge://flags` then set "Force color profile" to HDR10 or scRGB linear.
