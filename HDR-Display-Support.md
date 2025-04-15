@@ -137,7 +137,7 @@ TODO
 
 # Surface Format Reference
 
-This section is split into two parts: one for `VkFormat`s and one for `VkColorSpace`s since they can be thought of independently.
+This section is split into separate parts for `VkFormat` and `VkColorSpace`s, since they can be thought of independently.
 
 ## VkFormat
 
@@ -158,7 +158,7 @@ vec3 color_sRGB_OETF(vec3 srgb_linear)
   return mix(higher, lower, cutoff);
 }
 ```
-- `HDR10_ST2084`: a standard that specifies a 10k nit peak luminance and uses the BT.2020 color space. The `_ST2084` refers to the transfer function, which is a PQ curve that looks like:
+- `HDR10_ST2084`: a standard that specifies a 10k nit peak luminance and uses the BT.2020 color space. `_ST2084` refers to the transfer function, which is a PQ curve that looks like:
 ```glsl
 // Input should be in [0, 10000] nits. Usage: color_PQ_OETF(x * max_nits / 10000.0);
 float color_PQ_OETF(float x)
@@ -172,7 +172,7 @@ float color_PQ_OETF(float x)
   return pow((c1 + c2 * ym) / (1.0 + c3 * ym), m2);
 }
 ```
-- `EXTENDED_SRGB_LINEAR`: also known as scRGB, this color space is literally an extension of sRGB that supports negative color components to extend the gamut. Like sRGB, a value of 1 corresponds to 80 nits. Unlike sRGB, values above 1 correspond to a linear increase in brightness. Most SDR displays don't respect that part of the spec, so sRGB content displayed as scRGB may look dimmer than you're used to, due to the OS or display handling it correctly. Since this color space is linear, no linear-to-nonlinear transfer function is needed. However, you still need to account for the display's peak brightness:
+- `EXTENDED_SRGB_LINEAR`: also known as scRGB, this color space is literally an extension of sRGB that supports negative color components to embiggen the gamut. Like sRGB, a value of 1 corresponds to 80 nits. Unlike sRGB, values above 1 correspond to a linear increase in brightness. Most SDR displays don't respect that part of the spec, so sRGB content displayed as scRGB may look dimmer than you're used to. Since this color space is linear, no linear-to-nonlinear transfer function is needed. However, you still need to account for the display's peak brightness:
 ```glsl
 return color_in * uniforms.maxDisplayNits / 80.0;
 ```
