@@ -6,7 +6,7 @@ Below are two images of the same scene rendered in Frogfood. The first is HDR an
 
 - Firefox: does not support HDR. Use another browser.
 - Chrome: go to `chrome://flags` then set "Force color profile" to HDR10 or scRGB linear.
-- Edge: go to `edge://flags` then set "Force color profiler" to HDR10 or scRGB linear.
+- Edge: go to `edge://flags` then set "Force color profile" to HDR10 or scRGB linear.
 
 If your monitor is correctly configured, the first image should be brighter than the second. Otherwise, it may look darker. [This site](https://www.testufo.com/hdr) is useful for checking.
 
