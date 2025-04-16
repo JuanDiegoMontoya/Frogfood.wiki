@@ -99,15 +99,13 @@ Caching is an arguably essential optimization that can be performed if we are ca
 - Determine the cascade's offset from the origin in number of pages.
 - Constrain each cascade's movement along its local Z-axis so depth is never invalidated.
 
-The first two points are to help us translate positions within the viewport of the cascade to translationally invariant positions. In other words, we have a wrapping scheme.
+The first two points are to help us translate positions within the cascade's viewport to stable (translationally invariant) positions. In other words, we have an address wrapping scheme.
 
 This is clearer when viewing the page table directly. You can see that the frustum shape (which starts near the bottom-left) wraps around. Furthermore, the frustum isn't centered in these stable coordinates.
 
 ![image](https://github.com/user-attachments/assets/2eda1144-d38c-4068-bfdb-0e8867d55fc8)
 
-The third point (constraining movement along the local Z-axis) is simple, but limits the environments that we can render. Consider a scene in which the sun is directly overhead and the length of a cascade's frustum (which is initially centered at the origin) is 1000 units. Any geometry that extends below Z=-500 or above Z=500 will not receive shadows.
-
-The situation gets worse when considering sunrise or sunset situations because it's much more likely for a world to be 1000 units wide than 1000 units tall.
+The third point (constraining movement along the local Z-axis) is simple, but limits the environments that we can render. Consider a scene in which the sun is directly overhead and the length of a cascade's frustum (which is initially centered at the origin) is 1000 units. Any geometry that extends below Z=-500 or above Z=500 will not receive shadows. The situation gets worse when considering sunrise or sunset situations, because it's more likely for a world to be 1000 units wide than 1000 units tall.
 
 Fortunately, this can be mitigated in a relatively straightforward way. Just increase the length of the frustum! Even with a 10km-long frustum, 32-bit floats will give you sub-millimeter depth precision everywhere. That's an acceptable amount of bias for Frogfood.
 
