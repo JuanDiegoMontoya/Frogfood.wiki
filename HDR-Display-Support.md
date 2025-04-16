@@ -268,6 +268,16 @@ return color_in * uniforms.maxDisplayNits / 80.0;
 ```
 - `BT2020_LINEAR`: this one behaves weirdly on my system, and I don't know why. Maybe it's a driver bug? Anyway, the spec says it's BT.2020 encoded using a linear transfer function. Since it's paired with a `_UNORM` format on my system, it seems to only be for wide color gamut output, but not "HDR" in the sense of increased dynamic range. Despite that, my system seems to treat it exactly the same as `SRGB_NONLINEAR` and attempting to output BT.2020 colors just leads to a darkened, oversaturated appearance.
 
+# More HDR-SDR Comparison Pictures
+
+<img src="https://github.com/user-attachments/assets/c3dfdf2a-6b54-4c03-85d6-0cb23399e4fd" width=50%>
+
+<img src="https://github.com/JuanDiegoMontoya/Frogfood/blob/main/media/sponza_0.png" width=50%>
+
+<img src="https://github.com/user-attachments/assets/7cbe9231-914b-4dfc-abae-fbe501e7de54" width=50%>
+
+<img src="https://github.com/user-attachments/assets/571850e2-0e20-4914-9b58-f3d5f5e5988b" width=50%>
+
 # References
 
 - http://cdn2.gran-turismo.com/data/www/pdi_publications/PracticalHDRandWCGinGTS.pdf
