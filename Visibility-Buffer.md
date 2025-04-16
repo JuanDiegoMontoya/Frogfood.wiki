@@ -15,7 +15,7 @@ Knowing the position of the texel relative to the triangle's vertices, we can fi
 
 But what if we want automatic LoD selection? Since the domain of the shader is "the screen" rather than the actual scene geometry, the partial derivatives we get with `dFdx` and `dFdy` are useless. Fortunately, some people who are smarter than myself have figured out that you can apply the chain rule here to calculate analytical derivatives which can then be passed to `textureGrad`. This is covered in much greater detail in the reference below.
 
-To avoid repeating the relatively costly endeavor of per-pixel triangle interpolation and analytical derivative calculations, we do it once and store the results in a g-buffer:
+To avoid repeating the relatively costly endeavor of per-pixel triangle interpolation and analytical derivative calculations, we do it once and store the results in a G-buffer:
 
 - Albedo: RGBA8_SRGB (8 bits wasted)
 - Metallic, roughness, and baked ambient occlusion: RGBA8_UNORM (8 bits wasted)
@@ -25,7 +25,7 @@ To avoid repeating the relatively costly endeavor of per-pixel triangle interpol
 - Motion: RG16_FLOAT
 - Reactive mask (for FSR 2): R8_UNORM
 
-This g-buffer's massiveness is offset by the fact that it's only written to once.
+This G-buffer's massiveness is offset by the fact that it's only written to once.
 
 For the curious, you can see what the various normals are used for in [ShadeDeferredPbr.frag.glsl](https://github.com/JuanDiegoMontoya/Frogfood/blob/main/data/shaders/ShadeDeferredPbr.frag.glsl).
 
