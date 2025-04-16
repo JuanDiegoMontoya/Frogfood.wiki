@@ -91,6 +91,8 @@ We can also display various debug information about our pages.
 
 ![image](https://github.com/user-attachments/assets/2933e81f-2068-45a6-88c1-d3dd2bb7ee55)
 
+The sampling code can be found in `ShadowVsmPcss` in [ShadeDeferredPbr.frag.glsl](https://github.com/JuanDiegoMontoya/Frogfood/blob/main/data/shaders/ShadeDeferredPbr.frag.glsl). The VSM debug visualizations are at the end of the same file.
+
 # Caching
 
 Caching is an arguably essential optimization that can be performed if we are careful with how we address the VSM. To ensure pages remain valid even as the camera moves, we do a few things:
