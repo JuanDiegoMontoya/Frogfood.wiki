@@ -2,11 +2,11 @@ Virtual shadow maps (VSMs) are a concept that have been mainstreamed by the rele
 
 ![distant_close_result](https://github.com/user-attachments/assets/720b0704-18bc-426a-948d-66ab460fcd79)
 
-In this 25 km^2 scene containing both small and large scale detail, we can render near-pixel-perfect filtered shadows with 10 cascades of 4096x4096 virtual textures. The memory footprint of VSMs in this scene is just the size of the backing texture (4096x4096 R32) and a small amount of metadata.
+In the above 25 km^2 scene containing both small and large scale detail, we can render near-pixel-perfect filtered shadows with 10 cascades of 4096x4096 virtual textures. The memory footprint of VSMs in this scene is just the size of the backing texture (4096x4096 R32) and a small amount of metadata.
 
 The image is from [GPU Zen 3, Chapter 12: Virtual Shadow Maps](https://gpuzen.blogspot.com/2024/11/gpu-zen-3-cover-and-toc.html), in which we have written a complete article detailing an implementation of virtual shadow maps. The implementation described in that article is based on the one in [Timberdoodle](https://github.com/Sunset-Flock/Timberdoodle), which has some minor differences from the one in Frogfood, but the core ideas remain the same.
 
-Another write-up about VSMs can be found on [J Stephano's blog](https://ktstephano.github.io/rendering/stratusgfx/svsm).
+Another write-up about VSMs can be found on [J. Stephano's blog](https://ktstephano.github.io/rendering/stratusgfx/svsm).
 
 # Overview
 
@@ -18,7 +18,7 @@ The GPU code for virtual shadow maps can be found in [data/shaders/shadows/vsm/]
 
 # Background
 
-We use a 2D array texture of R32_UINT to represent the status of each page in the VSM. If a single shadow map might be 4096x4096 and a page is 128x128, the page status texture only needs to be 32x32. The state contained by each texel is handily defined in a comment:
+The page table (which contains the state and address of each page) is represented as a 2D array texture of R32_UINT. If a single shadow map might be 4096x4096 and a page is 128x128, the page status texture only needs to be 32x32. The state contained by each texel is handily defined in a comment:
 
 ```cpp
 // Each layer indicates whether the page is visible and whether it's dirty in addition to mapping to a physical page
@@ -28,6 +28,8 @@ We use a 2D array texture of R32_UINT to represent the status of each page in th
 // Bits 3-15: reserved
 // Bits 16-31: physical page address from 0 to 2^16-1
 ```
+
+Physical memory is allocated up-front as a 4096x4096 atlas containing 128x128 pages. Originally, it was an array texture to simplify addressing, but the limit of 2048 [shared by almost all hardware](https://vulkan.gpuinfo.org/displaydevicelimit.php?platform=windows&name=maxImageArrayLayers) was, well, too limiting. The only spatial coherence maintained here is within each page. Two neighboring pages could be allocated to very different locations of two different cascades!
 
 # Reset Page Visibility
 
@@ -89,3 +91,24 @@ We can also display various debug information about our pages.
 
 ![image](https://github.com/user-attachments/assets/2933e81f-2068-45a6-88c1-d3dd2bb7ee55)
 
+# Caching
+
+Caching is an arguably essential optimization that can be performed if we are careful with how we address the VSM. To ensure pages remain valid even as the camera moves, we do a few things:
+
+- Quantize the position of each cascade (the 'shadow camera') to the size of a page.
+- Determine the cascade's offset from the origin in number of pages.
+- Constrain each cascade's movement along its local Z-axis so depth is never invalidated.
+
+The first two points are to help us translate positions within the viewport of the cascade to translationally invariant positions. In other words, we have a wrapping scheme.
+
+This is clearer when viewing the page table directly. You can see that the frustum shape (which starts near the bottom-left) wraps around. Furthermore, the frustum isn't centered in these stable coordinates.
+
+![image](https://github.com/user-attachments/assets/2eda1144-d38c-4068-bfdb-0e8867d55fc8)
+
+The third point (constraining movement along the local Z-axis) is simple, but limits the environments that we can render. Consider a scene in which the sun is directly overhead and the length of a cascade's frustum (which is initially centered at the origin) is 1000 units. Any geometry that extends below Z=-500 or above Z=500 will not receive shadows.
+
+The situation gets worse when considering sunrise or sunset situations because it's much more likely for a world to be 1000 units wide than 1000 units tall.
+
+Fortunately, this can be mitigated in a relatively straightforward way. Just increase the length of the frustum! Even with a 10km-long frustum, 32-bit floats will give you sub-millimeter depth precision everywhere. That's an acceptable amount of bias for Frogfood.
+
+[Timberdoodle](https://github.com/Sunset-Flock/Timberdoodle) takes a more complex approach to solving this problem, but it does so in a more general way that doesn't require lengthening the frustum to ridiculous extents.
