@@ -24,7 +24,7 @@ The original indexed mesh is retained for [the debug forward renderer](https://g
 
 # Rendering
 
-Because Frogfood originally used OpenGL for rendering (which, at the time, had no cross-platform mesh shaders), we decided to pursue and alternative approach that translates to compute and vertex shaders.
+Because Frogfood originally used OpenGL for rendering, which had no cross-platform mesh shaders at the time, we decided to pursue an alternative approach that leverages the traditional vertex pipeline.
 
 ## Culling
 
@@ -64,7 +64,7 @@ The following resources were referenced for triangle culling:
 
 ## Vertex Shader
 
-As we only generate a stream of indices from the triangle culling pass, you may be wondering how we can identify individual meshlets here. The trick involves exploiting our knowledge of the meshlets- because they can only contain up to 64 vertices, we need no more than log2(64)=6 bits to identify a vertex within a meshlet. The other 26 bits of the index are used to identify the meshlet itself. That means the largest scene we can render contains 2^26 =67 million meshlets containing 64 primitives each, for a total of 4 billion triangles.
+As we only generate a stream of indices from the triangle culling pass, you may be wondering how we can identify individual meshlets in the vertex shader. The trick involves exploiting our knowledge of the meshlets. Because they can only contain up to 64 vertices, we need no more than log2(64)=6 bits to identify a vertex within a meshlet. The other 26 bits of the index are used to identify the meshlet itself. That means the largest scene we can render contains 2^26 =67 million meshlets containing 64 primitives each, for a total of 4 billion triangles.
 
 A major advantage of hardware mesh shading is that it doesn't require intermediate storage and bandwidth for meshlet indices and vertex indices. Meshlet culling would be moved to a task shader, which spawns mesh shader workgroups for unculled meshlets. Then, each of those threads can use the transformed vertices for both culling and rasterization.
 
