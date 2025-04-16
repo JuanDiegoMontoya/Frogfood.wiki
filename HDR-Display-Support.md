@@ -6,14 +6,15 @@ Below are two images of the same scene rendered in Frogfood. The first is HDR an
 
 - Windows 10: go to Display Settings and enable HDR on your display.
 - Firefox: does not support HDR. Use another browser.
-- Chrome: go to `chrome://flags` then set "Force color profile" to HDR10 or scRGB linear.
-- Edge: go to `edge://flags` then set "Force color profile" to HDR10 or scRGB linear.
+- Chrome and Edge: the default settings should work. If not, going to `chrome://flags` (or `edge://flags` for Edge) and setting "Force color profile" to HDR10 or scRGB linear *may* help.
 
 If your display and browser are correctly configured, the first image should be brighter than the second. Otherwise, it may look darker. [This site](https://www.testufo.com/hdr) is useful for checking.
 
 <img src="https://github.com/user-attachments/assets/68865fe2-deeb-42cd-9247-97c5c62676a4" width=50%>
 
 <img src="https://github.com/JuanDiegoMontoya/Frogfood/blob/main/media/sponza_1.png" width=50%>
+
+These pictures were captured with Windows Game Bar (one of the view tools that can capture HDR screenshots) and converted to PNG with [jxr_to_png](https://github.com/ledoge/jxr_to_png). Yeah, I was also surprised to learn that PNG supports arbitrary color spaces.
 
 # Tutorial
 
@@ -274,7 +275,7 @@ return color_in * uniforms.maxDisplayNits / 80.0;
 
 <img src="https://github.com/JuanDiegoMontoya/Frogfood/blob/main/media/sponza_0.png" width=50%>
 
-Try to ignore the broken foliage in the next two pics. The path tracer doesn't yet support masked geometry.
+Try to ignore the broken foliage in the next two pics (the path tracer doesn't yet support masked geometry).
 
 <img src="https://github.com/user-attachments/assets/7cbe9231-914b-4dfc-abae-fbe501e7de54" width=50%>
 
