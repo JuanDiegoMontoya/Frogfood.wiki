@@ -274,6 +274,8 @@ return color_in * uniforms.maxDisplayNits / 80.0;
 
 <img src="https://github.com/JuanDiegoMontoya/Frogfood/blob/main/media/sponza_0.png" width=50%>
 
+Try to ignore the broken foliage in the next two pics. The path tracer doesn't yet support masked geometry.
+
 <img src="https://github.com/user-attachments/assets/7cbe9231-914b-4dfc-abae-fbe501e7de54" width=50%>
 
 <img src="https://github.com/user-attachments/assets/571850e2-0e20-4914-9b58-f3d5f5e5988b" width=50%>
