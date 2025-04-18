@@ -14,7 +14,7 @@ If your display and browser are correctly configured, the first image should be 
 
 <img src="https://github.com/JuanDiegoMontoya/Frogfood/blob/main/media/sponza_1.png" width=50%>
 
-These pictures were captured with Windows Game Bar (one of the view tools that can capture HDR screenshots) and converted to PNG with [jxr_to_png](https://github.com/ledoge/jxr_to_png). Yeah, I was also surprised to learn that PNG supports arbitrary color spaces.
+These pictures were captured with Windows Game Bar (one of the few tools that can capture HDR screenshots) and converted to PNG with [jxr_to_png](https://github.com/ledoge/jxr_to_png). Yeah, I was also surprised to learn that PNG supports arbitrary color spaces.
 
 # Tutorial
 
