@@ -6,7 +6,7 @@ Below are two images of the same scene rendered in Frogfood. The first is HDR an
 
 - Windows 10: go to Display Settings and enable HDR on your display.
 - Firefox: does not support HDR. Use another browser.
-- Chrome and Edge: the default settings should work. If not, going to `chrome://flags` (or `edge://flags` for Edge) and setting "Force color profile" to HDR10 or scRGB linear *may* help.
+- Chrome and Edge: the default settings should support HDR. If not, going to `chrome://flags` (or `edge://flags` for Edge) and setting "Force color profile" to HDR10 or scRGB linear *may* help.
 
 If your display and browser are correctly configured, the first image should be brighter than the second. Otherwise, it may look darker. [This site](https://www.testufo.com/hdr) is useful for checking.
 
@@ -14,9 +14,35 @@ If your display and browser are correctly configured, the first image should be 
 
 <img src="https://github.com/JuanDiegoMontoya/Frogfood/blob/main/media/sponza_1.png" width=50%>
 
-These pictures were captured with Windows Game Bar (one of the few tools that can capture HDR screenshots) and converted to PNG with [jxr_to_png](https://github.com/ledoge/jxr_to_png). Yeah, I was also surprised to learn that PNG supports arbitrary color spaces.
+These pictures were captured with Windows Game Bar (one of the few tools that can capture HDR screenshots) and converted to PNG with [jxr_to_png](https://github.com/ledoge/jxr_to_png).
 
 # Tutorial
+
+It's critical to have a crystal clear picture of the color spaces and encodings involved in our rendering pipeline before we try adding HDR output.
+
+[This presentation by Rod Bogart](https://youtu.be/II_rnWU7Uq8) explains Unreal Engine 5's color pipeline. All of the concepts from the presentation can be applied to a custom engine.
+
+Whether you know it or not, your engine most likely renders in [the RGB color space described by the BT 709 standard](https://en.wikipedia.org/wiki/Rec._709#The_RGB_color_space). This is because all of the color values going into the renderer are encoded in this space. Since the swapchain is *also* using this format, the only thing you ever needed to be conscious of is applying the inverse of the sRGB electro-optical transfer function (EOTF) to post-tonemap colors before outputting to the display. This process is commonly known as gamma correction.
+
+The other thing we needed to be careful of is ensuring that texture containing color values (e.g. material albedo) use one of the `_SRGB` image formats. This tells the API that the data stored in the image is using a nonlinear encoding that must be decoded (by using the sRGB EOTF) when sampling.
+
+This is all a dance to ensure our color values use the most storage-efficient encoding when being stored in a texture or file, while being compatible with math (lighting, blending, and filtering) in our shader.
+
+![Untitled Diagram drawio(1)](https://github.com/user-attachments/assets/63b8d983-e516-4067-879f-826018d32445)
+
+### WTF is an EOTF, IEOTF, or OETF?
+
+In the context of graphics programming, an EOTF can be thought of as the function the display uses to decode your signal which, mind you, is literally *compressed* up until this point. The compression makes use of the fact that humans perceive differences in low light better than differences in bright light by assigning more bits of the signal to darker areas.
+
+The inverse of the EOTF (the IEOTF) is the function we use to *compress* our signal prior to sending it to the display. Not using the right IEOTF for your surface's format means your renderer is broken.
+
+[This shader](https://www.shadertoy.com/view/3XlSzS) shows, in the top row, a gradient without first applying the IEOTF. The middle of the gradient is approximately 50% as *perceptually* bright as the right end. Despite that, it's only emitting about 22% as much light. In contrast, the gradient on the bottom is *radiometrically* linear in that the middle is 50% as much light as the right end.
+
+<img src="https://github.com/user-attachments/assets/95b32ccf-d45d-4573-aab3-761d5e5fab8e" width=40%>
+
+The OETF is sometimes confused to be equivalent to the IEOTF, but they are not the same (as can be confirmed by the fact that the OOTF- the combination of the EOTF and OETF- is not just 1 for every color space where both are defined). As far as I know, you should not worry about this one. Any mention of it here or in my code is almost certainly referring to the IEOTF.
+
+## Swapchain
 
 Before creating a swapchain, query [the formats](https://registry.khronos.org/vulkan/specs/latest/man/html/VkSurfaceFormatKHR.html) supported by your window surface.
 
@@ -33,19 +59,11 @@ vkGetPhysicalDeviceSurfaceFormatsKHR(physicalDevice, surface_, &surfaceFormatCou
 
 In addition to several SDR (sRGB) surface formats, my system supports `EXTENDED_SRGB_LINEAR` and `HDR10_ST2084`. You can check this in the Vulkan Caps Viewer.
 
+<img src="https://github.com/user-attachments/assets/7b7993a0-ebad-42ab-8272-584e7d3c2170" width=40%>
+
+After enumerating the available `VkSurfaceFormat`s, create a swapchain with the format. Your app must remember what was used here in order to encode the final image correctly.
+
 ## Rendering
-
-It's critical to have a crystal clear picture of the color spaces and encodings involved in our rendering pipeline before we try adding HDR output.
-
-[This presentation by Rod Bogart](https://youtu.be/II_rnWU7Uq8) explains Unreal Engine 5's color pipeline. All of the concepts from the presentation can be applied to a custom engine.
-
-Whether you know it or not, your engine most likely renders in [the RGB color space described by the BT 709 standard](https://en.wikipedia.org/wiki/Rec._709#The_RGB_color_space). This is because all of the color values going into the renderer are encoded in this space. Since the swapchain is *also* using this format, the only thing you ever needed to be conscious of is applying the sRGB opto-electrical transfer function (OETF) to post-tonemap colors before outputting to the display. This process is commonly known as gamma correction.
-
-The other thing we needed to be careful of is ensuring that texture containing color values (e.g. material albedo) use one of the `_SRGB` image formats. This tells the API that the data stored in the image is using a nonlinear encoding that must be decoded (by using the sRGB EOTF) when sampling. `_SRGB` formats also tell the API to apply the nonlinear encoding (OETF) when rendering to the image, but since we're color management experts, we do it ourselves.
-
-This is all a dance to ensure our color values use the most storage-efficient encoding when being stored in a texture or file, while being compatible with math (lighting, blending, and filtering) in our shader.
-
-![Untitled Diagram drawio(1)](https://github.com/user-attachments/assets/63b8d983-e516-4067-879f-826018d32445)
 
 ### Changing Color Spaces
 
@@ -53,7 +71,9 @@ Once we have the sRGB color pipeline squared away, we can now render in another 
 
 "But hold on!", you exclaim. "Why render in another color space?"
 
-Because sRGB has a small gamut. If wide-gamut content is rendered to a narrow-gamut color space, colors with negative components may be generated by our math, which will either be clipped or lead to psychedelic artifacts, neither of which we want.
+Because sRGB has a small gamut. In other words, all the colors that can be expressed as an sRGB triplet are a fraction of what humans with normal color vision can see. Another color space must be used in our renderer if we want to take advantage of the extra colors offered by our HDR displays.
+
+> Note that trying to render wide color gamut (WCG) content to an insufficiently wide color space may lead to negative color components being generated.
 
 Frogfood uses either Rec. 709 (sRGB) or Rec. 2020 as its rendering color space. This can be changed at runtime. The image below (from Wikipedia) gives us a sense of the capabilities of some common color spaces.
 
@@ -90,7 +110,7 @@ vec3 color_convert_sRGB_to_BT2020(vec3 srgb_linear)
 }
 ```
 
-(Note that XYZ is referring to the color space, not a generic one).
+> Note that XYZ is referring to the [CIEXYZ color space](https://en.wikipedia.org/wiki/CIE_1931_color_space), not a generic one. Most color spaces are defined in terms of this one, making it useful as an intermediate color space when doing color space transformations.
 
 With these helpers, all we have to do is use `color_convert_sRGB_to_BT2020` on every sRGB input. Inputs that are already in BT.2020 can be left unchanged. There is another helper function that is used to simplify these conversions:
 
@@ -119,7 +139,9 @@ const vec3 lightColor_internal = color_convert_src_to_dst(light.color,
   internalColorSpace);
 ```
 
-Then we can do our fancy PBR calculations and the result will be in the color space of our choice.
+> As you may have noticed, Frogfood assumes all inputs are linear sRGB except for lights. This is an easy way to have some WCG content to test in your renderer.
+
+With our inputs in the same color space, we can do our fancy PBR calculations to generate the raw scene image.
 
 ### Tonemapping
 
