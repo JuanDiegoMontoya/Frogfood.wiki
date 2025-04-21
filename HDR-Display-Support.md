@@ -248,6 +248,18 @@ void main()
 
 TODO
 
+## Gamut Compression
+
+While WCG content is cool, not everyone's display is up for the task of rendering it. Displays that don't support 100% of the standard that our content is authored in will show clipped colors that Just Look Wrong.
+
+<img src="https://github.com/user-attachments/assets/35f91108-4ad5-4386-807b-6a43daf358bb" width=50%>
+
+TODO
+
+# Debugging
+
+TODO
+
 # Surface Format Reference
 
 This section is split into separate parts for `VkFormat` and `VkColorSpace`s, since they can be thought of independently.
